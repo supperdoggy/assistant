@@ -1,6 +1,8 @@
 package bot
 
 import (
+	"time"
+
 	"go.uber.org/zap"
 	"gopkg.in/telebot.v3"
 )
@@ -10,11 +12,11 @@ type Bot struct {
 	Log *zap.Logger
 }
 
-// New creates a new Bot instance.
+// New creates a new Bot instance with long polling configured.
 func New(botToken string, log *zap.Logger) (*Bot, error) {
 	telebotClient, err := telebot.NewBot(telebot.Settings{
-		Token: botToken,
-		// Poller: &telebot.LongPoller{Timeout: 10 * time.Second},
+		Token:  botToken,
+		Poller: &telebot.LongPoller{Timeout: 10 * time.Second},
 	})
 	if err != nil {
 		return nil, err

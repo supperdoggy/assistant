@@ -3,9 +3,10 @@ package config
 import "github.com/kelseyhightower/envconfig"
 
 type Config struct {
-	BotToken             string `envconfig:"BOT_TOKEN"`
-	CalendarWebhook      string `envconfig:"WEBHOOK"`
-	TranscriptionWebhook string `envconfig:"TRANSCRIPTION_WEBHOOK"`
+	BotToken             string `envconfig:"BOT_TOKEN" required:"true"`
+	CalendarWebhook      string `envconfig:"WEBHOOK" required:"true"`
+	TranscriptionWebhook string `envconfig:"TRANSCRIPTION_WEBHOOK" required:"true"`
+	HealthCheckPort      string `envconfig:"HEALTH_CHECK_PORT" default:"8080"`
 }
 
 // New creates a new Config instance and populates it with values from environment variables.

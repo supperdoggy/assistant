@@ -1,0 +1,853 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>cmd: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/supperdoggy/SmartHomeServer/assistant-bot/cmd/main.go (0.0%)</option>
+				
+				<option value="file1">github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/bot/bot.go (75.0%)</option>
+				
+				<option value="file2">github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/config/config.go (100.0%)</option>
+				
+				<option value="file3">github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/handler/handler.go (28.0%)</option>
+				
+				<option value="file4">github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/health/health.go (76.7%)</option>
+				
+				<option value="file5">github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/testutil/testutil.go (74.6%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "context"
+        "log"
+        "os"
+        "os/signal"
+        "syscall"
+
+        "github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/bot"
+        "github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/config"
+        "github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/handler"
+        "github.com/supperdoggy/SmartHomeServer/assistant-bot/pkg/health"
+        "go.uber.org/zap"
+        "gopkg.in/telebot.v3"
+)
+
+func main() <span class="cov0" title="0">{
+        // Load configuration
+        cfg, err := config.New()
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("Failed to load config: %v", err)
+        }</span>
+
+        // Initialize logger
+        <span class="cov0" title="0">logger, err := zap.NewProduction()
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("Failed to initialize logger: %v", err)
+        }</span>
+        <span class="cov0" title="0">defer logger.Sync()
+
+        // Create bot instance
+        botInstance, err := bot.New(cfg.BotToken, logger)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("Failed to create bot: %v", err)
+        }</span>
+
+        // Create handler with dependencies
+        <span class="cov0" title="0">h := handler.New(logger, botInstance.Bot, cfg.CalendarWebhook, cfg.TranscriptionWebhook)
+
+        // Register handlers
+        botInstance.Bot.Handle(telebot.OnVoice, h.HandleVoice)
+        botInstance.Bot.Handle(telebot.OnAudio, h.HandleAudio)
+
+        // Setup health check server
+        healthCheck := health.New(logger)
+        go func() </span><span class="cov0" title="0">{
+                addr := ":" + cfg.HealthCheckPort
+                if err := healthCheck.StartServer(addr); err != nil </span><span class="cov0" title="0">{
+                        logger.Error("Health check server failed", zap.Error(err))
+                }</span>
+        }()
+
+        // Setup graceful shutdown
+        <span class="cov0" title="0">ctx, cancel := context.WithCancel(context.Background())
+        defer cancel()
+
+        // Handle shutdown signals
+        sigChan := make(chan os.Signal, 1)
+        signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
+
+        go func() </span><span class="cov0" title="0">{
+                &lt;-sigChan
+                logger.Info("Received shutdown signal, stopping bot gracefully...")
+                healthCheck.SetReady(false)
+                botInstance.Bot.Stop()
+                cancel()
+        }</span>()
+
+        <span class="cov0" title="0">logger.Info("Bot started successfully",
+                zap.String("calendar_webhook", cfg.CalendarWebhook),
+                zap.String("transcription_webhook", cfg.TranscriptionWebhook),
+                zap.String("health_port", cfg.HealthCheckPort))
+
+        // Start bot (blocking)
+        botInstance.Bot.Start()
+
+        // Wait for context cancellation
+        &lt;-ctx.Done()
+        logger.Info("Bot stopped gracefully")</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package bot
+
+import (
+        "time"
+
+        "go.uber.org/zap"
+        "gopkg.in/telebot.v3"
+)
+
+type Bot struct {
+        Bot *telebot.Bot
+        Log *zap.Logger
+}
+
+// New creates a new Bot instance with long polling configured.
+func New(botToken string, log *zap.Logger) (*Bot, error) <span class="cov10" title="2">{
+        telebotClient, err := telebot.NewBot(telebot.Settings{
+                Token:  botToken,
+                Poller: &amp;telebot.LongPoller{Timeout: 10 * time.Second},
+        })
+        if err != nil </span><span class="cov10" title="2">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">return &amp;Bot{
+                Bot: telebotClient,
+                Log: log,
+        }, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package config
+
+import "github.com/kelseyhightower/envconfig"
+
+type Config struct {
+        BotToken             string `envconfig:"BOT_TOKEN" required:"true"`
+        CalendarWebhook      string `envconfig:"WEBHOOK" required:"true"`
+        TranscriptionWebhook string `envconfig:"TRANSCRIPTION_WEBHOOK" required:"true"`
+        HealthCheckPort      string `envconfig:"HEALTH_CHECK_PORT" default:"8080"`
+}
+
+// New creates a new Config instance and populates it with values from environment variables.
+func New() (*Config, error) <span class="cov10" title="5">{
+        cfg := new(Config)
+        err := envconfig.Process("", cfg)
+        if err != nil </span><span class="cov7" title="3">{
+                return nil, err
+        }</span>
+
+        <span class="cov4" title="2">return cfg, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package handler
+
+import (
+        "bytes"
+        "encoding/json"
+        "fmt"
+        "io"
+        "mime/multipart"
+        "net/http"
+        "os"
+        "strings"
+        "time"
+
+        "go.uber.org/zap"
+        "gopkg.in/telebot.v3"
+)
+
+type Handler struct {
+        logger               *zap.Logger
+        bot                  *telebot.Bot
+        calendarWebhook      string
+        transcriptionWebhook string
+}
+
+func New(logger *zap.Logger, bot *telebot.Bot, calendarWebhook, transcriptionWebhook string) *Handler <span class="cov9" title="6">{
+        return &amp;Handler{
+                logger:               logger,
+                bot:                  bot,
+                calendarWebhook:      calendarWebhook,
+                transcriptionWebhook: transcriptionWebhook,
+        }
+}</span>
+
+// HandleVoice processes voice messages from Telegram
+func (h *Handler) HandleVoice(c telebot.Context) error <span class="cov0" title="0">{
+        userID := c.Sender().ID
+        fileID := c.Message().Voice.FileID
+
+        h.logger.Info("Received voice message",
+                zap.Int64("user_id", userID),
+                zap.String("file_id", fileID))
+
+        filename := fmt.Sprintf("./%s.ogg", fileID)
+
+        // Download voice file
+        if err := h.bot.Download(&amp;c.Message().Voice.File, filename); err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to download voice file",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID),
+                        zap.String("file_id", fileID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, failed to download voice message. Please try again.")
+                return err
+        }</span>
+        <span class="cov0" title="0">defer func() </span><span class="cov0" title="0">{
+                if err := os.Remove(filename); err != nil </span><span class="cov0" title="0">{
+                        h.logger.Warn("Failed to remove voice file",
+                                zap.Error(err),
+                                zap.String("filename", filename))
+                }</span>
+        }()
+
+        // Read audio data
+        <span class="cov0" title="0">rawAudio, err := os.ReadFile(filename)
+        if err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to read voice file",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, failed to process voice message. Please try again.")
+                return err
+        }</span>
+
+        // Send audio to webhook
+        <span class="cov0" title="0">resp, err := http.Post(h.calendarWebhook, "audio/ogg", bytes.NewBuffer(rawAudio))
+        if err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to send to webhook",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID),
+                        zap.String("webhook", h.calendarWebhook))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, transcription service is unavailable. Please try again later.")
+                return err
+        }</span>
+        <span class="cov0" title="0">defer resp.Body.Close()
+
+        // Parse response
+        var result []map[string]any
+        if err := json.NewDecoder(resp.Body).Decode(&amp;result); err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to decode response",
+                        zap.Error(err),
+                        zap.Int("status_code", resp.StatusCode),
+                        zap.Int64("user_id", userID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, failed to process transcription response. Please try again.")
+                return err
+        }</span>
+
+        <span class="cov0" title="0">if len(result) == 0 </span><span class="cov0" title="0">{
+                h.logger.Error("Empty response from webhook",
+                        zap.Int64("user_id", userID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, received empty response from transcription service.")
+                return fmt.Errorf("empty response from webhook")
+        }</span>
+
+        <span class="cov0" title="0">text, ok := result[0]["text"].(string)
+        if !ok </span><span class="cov0" title="0">{
+                h.logger.Error("Invalid text field in response",
+                        zap.Int64("user_id", userID),
+                        zap.Any("result", result[0]))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, received invalid response from transcription service.")
+                return fmt.Errorf("unexpected type for text field")
+        }</span>
+
+        <span class="cov0" title="0">h.logger.Info("Voice message processed successfully",
+                zap.Int64("user_id", userID),
+                zap.Int("text_length", len(text)))
+
+        // Send response to user
+        if _, err := h.bot.Send(c.Sender(), text); err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to send response to user",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID))
+                return err
+        }</span>
+
+        <span class="cov0" title="0">return nil</span>
+}
+
+// HandleAudio processes audio messages from Telegram
+func (h *Handler) HandleAudio(c telebot.Context) error <span class="cov0" title="0">{
+        userID := c.Sender().ID
+        fileID := c.Message().Audio.FileID
+
+        h.logger.Info("Received audio message",
+                zap.Int64("user_id", userID),
+                zap.String("file_id", fileID))
+
+        // Determine file extension
+        ext := h.getAudioExtension(c.Message().Audio.FileName)
+        filename := fmt.Sprintf("./%s%s", fileID, ext)
+
+        h.logger.Info("Downloading audio file",
+                zap.String("file_name", filename),
+                zap.String("extension", ext),
+                zap.String("original_filename", c.Message().Audio.FileName),
+                zap.Int64("user_id", userID))
+
+        // Download audio file
+        if err := h.bot.Download(&amp;c.Message().Audio.File, filename); err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to download audio file",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID),
+                        zap.String("file_id", fileID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, failed to download audio file. Please try again.")
+                return err
+        }</span>
+        <span class="cov0" title="0">defer func() </span><span class="cov0" title="0">{
+                if err := os.Remove(filename); err != nil </span><span class="cov0" title="0">{
+                        h.logger.Warn("Failed to remove audio file",
+                                zap.Error(err),
+                                zap.String("filename", filename))
+                }</span>
+        }()
+
+        // Read audio data
+        <span class="cov0" title="0">rawAudio, err := os.ReadFile(filename)
+        if err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to read audio file",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, failed to process audio file. Please try again.")
+                return err
+        }</span>
+
+        // Send to transcription webhook
+        <span class="cov0" title="0">text, err := h.sendToTranscriptionWebhook(rawAudio, c.Message().Audio.FileName, ext, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to transcribe audio",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID))
+                _, _ = h.bot.Send(c.Sender(), "Sorry, transcription failed. Please try again later.")
+                return err
+        }</span>
+
+        <span class="cov0" title="0">h.logger.Info("Audio message processed successfully",
+                zap.Int64("user_id", userID),
+                zap.Int("text_length", len(text)))
+
+        // Send response to user (split if needed)
+        return h.sendLongMessage(c, text, userID)</span>
+}
+
+// getAudioExtension determines the file extension from the filename
+func (h *Handler) getAudioExtension(originalFilename string) string <span class="cov10" title="7">{
+        if originalFilename == "" </span><span class="cov1" title="1">{
+                return ".mp3"
+        }</span>
+
+        <span class="cov9" title="6">parts := strings.Split(originalFilename, ".")
+        if len(parts) &gt; 1 </span><span class="cov8" title="5">{
+                fileExt := strings.ToLower(parts[len(parts)-1])
+                return "." + fileExt
+        }</span>
+
+        <span class="cov1" title="1">return ".mp3"</span>
+}
+
+// sendToTranscriptionWebhook sends audio data to the transcription webhook
+func (h *Handler) sendToTranscriptionWebhook(rawAudio []byte, originalFilename, ext string, userID int64) (string, error) <span class="cov7" title="4">{
+        // Create multipart form data
+        body := &amp;bytes.Buffer{}
+        writer := multipart.NewWriter(body)
+
+        // Use original filename or create one with proper extension
+        filename := originalFilename
+        if filename == "" </span><span class="cov0" title="0">{
+                filename = fmt.Sprintf("audio%s", ext)
+        }</span>
+
+        <span class="cov7" title="4">part, err := writer.CreateFormFile("data", filename)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov7" title="4">if _, err := part.Write(rawAudio); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov7" title="4">if err := writer.Close(); err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov7" title="4">h.logger.Info("Sending to webhook",
+                zap.String("filename", filename),
+                zap.Int("file_size", len(rawAudio)),
+                zap.String("content_type", writer.FormDataContentType()),
+                zap.Int64("user_id", userID))
+
+        // Send as multipart form data
+        resp, err := http.Post(h.transcriptionWebhook, writer.FormDataContentType(), body)
+        if err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to POST to transcription webhook",
+                        zap.Error(err),
+                        zap.String("webhook", h.transcriptionWebhook),
+                        zap.Int64("user_id", userID))
+                return "", err
+        }</span>
+        <span class="cov7" title="4">defer resp.Body.Close()
+
+        // Read response
+        data, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                h.logger.Error("Failed to read webhook response",
+                        zap.Error(err),
+                        zap.Int64("user_id", userID))
+                return "", err
+        }</span>
+
+        <span class="cov7" title="4">h.logger.Info("Successfully sent to webhook",
+                zap.Int("status", resp.StatusCode),
+                zap.ByteString("response", data),
+                zap.Int64("user_id", userID))
+
+        // Parse response
+        var result []map[string]any
+        if err := json.Unmarshal(data, &amp;result); err != nil </span><span class="cov1" title="1">{
+                h.logger.Error("Failed to parse JSON response",
+                        zap.ByteString("response", data),
+                        zap.Error(err),
+                        zap.Int64("user_id", userID))
+                return "", err
+        }</span>
+
+        <span class="cov6" title="3">if len(result) == 0 </span><span class="cov1" title="1">{
+                h.logger.Error("Empty response structure",
+                        zap.Any("response", result),
+                        zap.Int64("user_id", userID))
+                return "", fmt.Errorf("empty response from webhook")
+        }</span>
+
+        <span class="cov4" title="2">text, ok := result[0]["text"].(string)
+        if !ok </span><span class="cov1" title="1">{
+                h.logger.Error("Invalid response structure",
+                        zap.Any("response", result),
+                        zap.Int64("user_id", userID))
+                return "", fmt.Errorf("unexpected type for text field")
+        }</span>
+
+        <span class="cov1" title="1">return text, nil</span>
+}
+
+// sendLongMessage splits long messages to comply with Telegram's 4096 character limit
+func (h *Handler) sendLongMessage(c telebot.Context, text string, userID int64) error <span class="cov0" title="0">{
+        const maxLength = 4096
+
+        if len(text) &lt;= maxLength </span><span class="cov0" title="0">{
+                if _, err := h.bot.Send(c.Sender(), text); err != nil </span><span class="cov0" title="0">{
+                        h.logger.Error("Failed to send message to user",
+                                zap.Error(err),
+                                zap.Int64("user_id", userID))
+                        return err
+                }</span>
+                <span class="cov0" title="0">return nil</span>
+        }
+
+        <span class="cov0" title="0">h.logger.Info("Splitting long message",
+                zap.Int("text_length", len(text)),
+                zap.Int("chunks", (len(text)/maxLength)+1),
+                zap.Int64("user_id", userID))
+
+        // Split message into chunks
+        for i := 0; i &lt; len(text); i += maxLength </span><span class="cov0" title="0">{
+                end := i + maxLength
+                if end &gt; len(text) </span><span class="cov0" title="0">{
+                        end = len(text)
+                }</span>
+
+                <span class="cov0" title="0">if _, err := h.bot.Send(c.Sender(), text[i:end]); err != nil </span><span class="cov0" title="0">{
+                        h.logger.Error("Failed to send message chunk",
+                                zap.Error(err),
+                                zap.Int("chunk_index", i/maxLength),
+                                zap.Int64("user_id", userID))
+                        return err
+                }</span>
+
+                <span class="cov0" title="0">time.Sleep(1 * time.Second)</span> // Avoid spam
+        }
+
+        <span class="cov0" title="0">return nil</span>
+}</pre>
+		
+		<pre class="file" id="file4" style="display: none">package health
+
+import (
+        "encoding/json"
+        "net/http"
+        "sync/atomic"
+        "time"
+
+        "go.uber.org/zap"
+)
+
+type HealthCheck struct {
+        logger    *zap.Logger
+        startTime time.Time
+        ready     atomic.Bool
+}
+
+type HealthResponse struct {
+        Status    string `json:"status"`
+        Uptime    string `json:"uptime"`
+        Timestamp string `json:"timestamp"`
+}
+
+func New(logger *zap.Logger) *HealthCheck <span class="cov7" title="10">{
+        hc := &amp;HealthCheck{
+                logger:    logger,
+                startTime: time.Now(),
+        }
+        hc.ready.Store(true)
+        return hc
+}</span>
+
+// SetReady marks the service as ready
+func (h *HealthCheck) SetReady(ready bool) <span class="cov8" title="16">{
+        h.ready.Store(ready)
+}</span>
+
+// LivenessHandler responds to liveness probe requests
+func (h *HealthCheck) LivenessHandler(w http.ResponseWriter, r *http.Request) <span class="cov1" title="1">{
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusOK)
+        json.NewEncoder(w).Encode(map[string]string{
+                "status": "alive",
+        })
+}</span>
+
+// ReadinessHandler responds to readiness probe requests
+func (h *HealthCheck) ReadinessHandler(w http.ResponseWriter, r *http.Request) <span class="cov2" title="2">{
+        if !h.ready.Load() </span><span class="cov1" title="1">{
+                w.Header().Set("Content-Type", "application/json")
+                w.WriteHeader(http.StatusServiceUnavailable)
+                json.NewEncoder(w).Encode(map[string]string{
+                        "status": "not ready",
+                })
+                return
+        }</span>
+
+        <span class="cov1" title="1">w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusOK)
+        json.NewEncoder(w).Encode(map[string]string{
+                "status": "ready",
+        })</span>
+}
+
+// HealthHandler responds to health check requests with detailed information
+func (h *HealthCheck) HealthHandler(w http.ResponseWriter, r *http.Request) <span class="cov10" title="24">{
+        uptime := time.Since(h.startTime)
+
+        response := HealthResponse{
+                Status:    "healthy",
+                Uptime:    uptime.String(),
+                Timestamp: time.Now().UTC().Format(time.RFC3339),
+        }
+
+        if !h.ready.Load() </span><span class="cov1" title="1">{
+                response.Status = "not ready"
+                w.WriteHeader(http.StatusServiceUnavailable)
+        }</span> else<span class="cov9" title="23"> {
+                w.WriteHeader(http.StatusOK)
+        }</span>
+
+        <span class="cov10" title="24">w.Header().Set("Content-Type", "application/json")
+        json.NewEncoder(w).Encode(response)</span>
+}
+
+// StartServer starts the health check HTTP server
+func (h *HealthCheck) StartServer(addr string) error <span class="cov0" title="0">{
+        mux := http.NewServeMux()
+        mux.HandleFunc("/health", h.HealthHandler)
+        mux.HandleFunc("/health/live", h.LivenessHandler)
+        mux.HandleFunc("/health/ready", h.ReadinessHandler)
+
+        h.logger.Info("Starting health check server", zap.String("address", addr))
+
+        server := &amp;http.Server{
+                Addr:         addr,
+                Handler:      mux,
+                ReadTimeout:  5 * time.Second,
+                WriteTimeout: 10 * time.Second,
+                IdleTimeout:  120 * time.Second,
+        }
+
+        return server.ListenAndServe()
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package testutil
+
+import (
+        "io"
+        "net/http"
+        "net/http/httptest"
+        "os"
+        "testing"
+
+        "go.uber.org/zap"
+)
+
+// CreateTestLogger creates a no-op logger for testing
+func CreateTestLogger() *zap.Logger <span class="cov1" title="1">{
+        return zap.NewNop()
+}</span>
+
+// CreateDevelopmentLogger creates a development logger for testing with output
+func CreateDevelopmentLogger(t *testing.T) *zap.Logger <span class="cov1" title="1">{
+        logger, err := zap.NewDevelopment()
+        if err != nil </span><span class="cov0" title="0">{
+                t.Fatalf("Failed to create logger: %v", err)
+        }</span>
+        <span class="cov1" title="1">return logger</span>
+}
+
+// CreateTempFile creates a temporary file for testing
+func CreateTempFile(t *testing.T, content string) (string, func()) <span class="cov1" title="1">{
+        t.Helper()
+
+        tmpFile, err := os.CreateTemp("", "test-*.tmp")
+        if err != nil </span><span class="cov0" title="0">{
+                t.Fatalf("Failed to create temp file: %v", err)
+        }</span>
+
+        <span class="cov1" title="1">if _, err := tmpFile.WriteString(content); err != nil </span><span class="cov0" title="0">{
+                tmpFile.Close()
+                os.Remove(tmpFile.Name())
+                t.Fatalf("Failed to write to temp file: %v", err)
+        }</span>
+
+        <span class="cov1" title="1">if err := tmpFile.Close(); err != nil </span><span class="cov0" title="0">{
+                os.Remove(tmpFile.Name())
+                t.Fatalf("Failed to close temp file: %v", err)
+        }</span>
+
+        <span class="cov1" title="1">cleanup := func() </span><span class="cov4" title="2">{
+                os.Remove(tmpFile.Name())
+        }</span>
+
+        <span class="cov1" title="1">return tmpFile.Name(), cleanup</span>
+}
+
+// MockHTTPServer creates a test HTTP server with a custom handler
+func MockHTTPServer(handler http.HandlerFunc) *httptest.Server <span class="cov0" title="0">{
+        return httptest.NewServer(handler)
+}</span>
+
+// MockSuccessWebhook creates a mock webhook server that returns success
+func MockSuccessWebhook(t *testing.T, responseText string) *httptest.Server <span class="cov1" title="1">{
+        t.Helper()
+
+        return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov1" title="1">{
+                w.Header().Set("Content-Type", "application/json")
+                w.WriteHeader(http.StatusOK)
+                io.WriteString(w, `[{"text":"`+responseText+`"}]`)
+        }</span>))
+}
+
+// MockErrorWebhook creates a mock webhook server that returns an error
+func MockErrorWebhook(t *testing.T, statusCode int) *httptest.Server <span class="cov1" title="1">{
+        t.Helper()
+
+        return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span><span class="cov1" title="1">{
+                w.WriteHeader(statusCode)
+                io.WriteString(w, "error")
+        }</span>))
+}
+
+// SetEnv sets an environment variable for testing and returns a cleanup function
+func SetEnv(t *testing.T, key, value string) func() <span class="cov7" title="4">{
+        t.Helper()
+
+        originalValue, existed := os.LookupEnv(key)
+        if err := os.Setenv(key, value); err != nil </span><span class="cov0" title="0">{
+                t.Fatalf("Failed to set env var %s: %v", key, err)
+        }</span>
+
+        <span class="cov7" title="4">return func() </span><span class="cov10" title="8">{
+                if existed </span><span class="cov0" title="0">{
+                        os.Setenv(key, originalValue)
+                }</span> else<span class="cov10" title="8"> {
+                        os.Unsetenv(key)
+                }</span>
+        }
+}
+
+// SetMultipleEnv sets multiple environment variables and returns a cleanup function
+func SetMultipleEnv(t *testing.T, envVars map[string]string) func() <span class="cov1" title="1">{
+        t.Helper()
+
+        cleanups := make([]func(), 0, len(envVars))
+        for key, value := range envVars </span><span class="cov5" title="3">{
+                cleanup := SetEnv(t, key, value)
+                cleanups = append(cleanups, cleanup)
+        }</span>
+
+        <span class="cov1" title="1">return func() </span><span class="cov4" title="2">{
+                for _, cleanup := range cleanups </span><span class="cov8" title="6">{
+                        cleanup()
+                }</span>
+        }
+}
+
+// AssertNoError fails the test if error is not nil
+func AssertNoError(t *testing.T, err error, msg string) <span class="cov1" title="1">{
+        t.Helper()
+        if err != nil </span><span class="cov0" title="0">{
+                t.Fatalf("%s: %v", msg, err)
+        }</span>
+}
+
+// AssertError fails the test if error is nil
+func AssertError(t *testing.T, err error, msg string) <span class="cov1" title="1">{
+        t.Helper()
+        if err == nil </span><span class="cov0" title="0">{
+                t.Fatalf("%s: expected error but got nil", msg)
+        }</span>
+}
+
+// AssertEqual fails the test if expected != actual
+func AssertEqual(t *testing.T, expected, actual interface{}, msg string) <span class="cov4" title="2">{
+        t.Helper()
+        if expected != actual </span><span class="cov0" title="0">{
+                t.Fatalf("%s: expected %v, got %v", msg, expected, actual)
+        }</span>
+}
+
+// AssertNotEqual fails the test if expected == actual
+func AssertNotEqual(t *testing.T, expected, actual interface{}, msg string) <span class="cov4" title="2">{
+        t.Helper()
+        if expected == actual </span><span class="cov0" title="0">{
+                t.Fatalf("%s: expected values to be different, both are %v", msg, expected)
+        }</span>
+}
+
+// AssertTrue fails the test if condition is false
+func AssertTrue(t *testing.T, condition bool, msg string) <span class="cov4" title="2">{
+        t.Helper()
+        if !condition </span><span class="cov0" title="0">{
+                t.Fatalf("%s: expected true, got false", msg)
+        }</span>
+}
+
+// AssertFalse fails the test if condition is true
+func AssertFalse(t *testing.T, condition bool, msg string) <span class="cov4" title="2">{
+        t.Helper()
+        if condition </span><span class="cov0" title="0">{
+                t.Fatalf("%s: expected false, got true", msg)
+        }</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
