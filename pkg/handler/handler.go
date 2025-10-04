@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,19 +21,25 @@ type Handler struct {
 	bot                  *telebot.Bot
 	calendarWebhook      string
 	transcriptionWebhook string
+	whitelist            []string
 }
 
-func New(logger *zap.Logger, bot *telebot.Bot, calendarWebhook, transcriptionWebhook string) *Handler {
+func New(logger *zap.Logger, bot *telebot.Bot, calendarWebhook, transcriptionWebhook string, whitelist []string) *Handler {
 	return &Handler{
 		logger:               logger,
 		bot:                  bot,
 		calendarWebhook:      calendarWebhook,
 		transcriptionWebhook: transcriptionWebhook,
+		whitelist:            whitelist,
 	}
 }
 
 // HandleVoice processes voice messages from Telegram
 func (h *Handler) HandleVoice(c telebot.Context) error {
+	if !slices.Contains(h.whitelist, fmt.Sprint(c.Sender().ID)) {
+		return fmt.Errorf("user %d is not whitelisted", c.Sender().ID)
+	}
+
 	userID := c.Sender().ID
 	fileID := c.Message().Voice.FileID
 
@@ -125,6 +132,10 @@ func (h *Handler) HandleVoice(c telebot.Context) error {
 
 // HandleAudio processes audio messages from Telegram
 func (h *Handler) HandleAudio(c telebot.Context) error {
+	if !slices.Contains(h.whitelist, fmt.Sprint(c.Sender().ID)) {
+		return fmt.Errorf("user %d is not whitelisted", c.Sender().ID)
+	}
+
 	userID := c.Sender().ID
 	fileID := c.Message().Audio.FileID
 

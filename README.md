@@ -6,6 +6,7 @@ A production-ready Telegram bot for voice and audio transcription with calendar 
 
 - 🎙️ **Voice & Audio Transcription** - Processes voice messages and audio files
 - 🔄 **Webhook Integration** - Sends data to calendar and transcription services
+- 🔐 **User Whitelist** - Only processes messages from whitelisted Telegram users
 - 🏥 **Health Checks** - Kubernetes-ready liveness and readiness probes
 - 📊 **Structured Logging** - Production-grade logging with zap
 - 🔒 **Secure** - Runs as non-root user in Docker
@@ -45,6 +46,7 @@ assistant-bot/
 BOT_TOKEN=your_telegram_bot_token
 WEBHOOK=https://your-calendar-webhook.com/endpoint
 TRANSCRIPTION_WEBHOOK=https://your-transcription-webhook.com/endpoint
+WHITE_LIST=123456789,987654321  # Comma-separated list of allowed Telegram user IDs
 
 # Optional
 HEALTH_CHECK_PORT=8080  # Default: 8080

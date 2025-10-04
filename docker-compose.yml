@@ -13,6 +13,7 @@ services:
       BOT_TOKEN: ${BOT_TOKEN}
       WEBHOOK: ${WEBHOOK}
       TRANSCRIPTION_WEBHOOK: ${TRANSCRIPTION_WEBHOOK}
+      WHITE_LIST: ${WHITE_LIST}
 
       # Optional: Health check port (default: 8080)
       HEALTH_CHECK_PORT: ${HEALTH_CHECK_PORT:-8080}

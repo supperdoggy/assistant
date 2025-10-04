@@ -34,8 +34,9 @@ func (m *mockBot) Download(file *telebot.File, localFilename string) error {
 func TestNew(t *testing.T) {
 	logger, _ := zap.NewDevelopment()
 	bot := &telebot.Bot{}
+	whitelist := []string{"12345", "67890"}
 
-	h := New(logger, bot, "http://calendar.test", "http://transcription.test")
+	h := New(logger, bot, "http://calendar.test", "http://transcription.test", whitelist)
 
 	if h == nil {
 		t.Fatal("Expected handler to be created, got nil")
@@ -56,11 +57,15 @@ func TestNew(t *testing.T) {
 	if h.transcriptionWebhook != "http://transcription.test" {
 		t.Errorf("Expected transcription webhook to be 'http://transcription.test', got '%s'", h.transcriptionWebhook)
 	}
+
+	if len(h.whitelist) != 2 {
+		t.Errorf("Expected whitelist length to be 2, got %d", len(h.whitelist))
+	}
 }
 
 func TestGetAudioExtension(t *testing.T) {
 	logger, _ := zap.NewDevelopment()
-	h := New(logger, nil, "", "")
+	h := New(logger, nil, "", "", []string{})
 
 	tests := []struct {
 		name     string
@@ -139,7 +144,7 @@ func TestSendToTranscriptionWebhook_Success(t *testing.T) {
 	}))
 	defer server.Close()
 
-	h := New(logger, nil, "", server.URL)
+	h := New(logger, nil, "", server.URL, []string{})
 
 	rawAudio := []byte("fake audio data")
 	text, err := h.sendToTranscriptionWebhook(rawAudio, "test.mp3", ".mp3", 12345)
@@ -164,7 +169,7 @@ func TestSendToTranscriptionWebhook_EmptyResponse(t *testing.T) {
 	}))
 	defer server.Close()
 
-	h := New(logger, nil, "", server.URL)
+	h := New(logger, nil, "", server.URL, []string{})
 
 	rawAudio := []byte("fake audio data")
 	_, err := h.sendToTranscriptionWebhook(rawAudio, "test.mp3", ".mp3", 12345)
@@ -184,7 +189,7 @@ func TestSendToTranscriptionWebhook_InvalidJSON(t *testing.T) {
 	}))
 	defer server.Close()
 
-	h := New(logger, nil, "", server.URL)
+	h := New(logger, nil, "", server.URL, []string{})
 
 	rawAudio := []byte("fake audio data")
 	_, err := h.sendToTranscriptionWebhook(rawAudio, "test.mp3", ".mp3", 12345)
@@ -207,7 +212,7 @@ func TestSendToTranscriptionWebhook_MissingTextField(t *testing.T) {
 	}))
 	defer server.Close()
 
-	h := New(logger, nil, "", server.URL)
+	h := New(logger, nil, "", server.URL, []string{})
 
 	rawAudio := []byte("fake audio data")
 	_, err := h.sendToTranscriptionWebhook(rawAudio, "test.mp3", ".mp3", 12345)

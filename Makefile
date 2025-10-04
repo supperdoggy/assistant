@@ -74,6 +74,15 @@ deps:
 	@echo "Installing dependencies..."
 	go mod download
 
+create-image:
+	docker build -t telegram-assistant-bot .
+
+save-image:
+	docker save telegram-assistant-bot:latest -o telegram-assistant-bot.tar
+
+deploy:
+	scp telegram-assistant-bot.tar root@music-services:/root/
+
 # Help
 help:
 	@echo "Available commands:"
