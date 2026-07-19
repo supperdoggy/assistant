@@ -36,7 +36,7 @@ func main() {
 	}
 
 	// Create handler with dependencies
-	h := handler.New(logger, botInstance.Bot, cfg.CalendarWebhook, cfg.TranscriptionWebhook, cfg.WhiteList)
+	h := handler.New(logger, botInstance.Bot, cfg.CalendarWebhook, cfg.TranscriptionWebhook, cfg.WhiteList, cfg.BlackList)
 
 	// Register handlers
 	botInstance.Bot.Handle(telebot.OnVoice, h.HandleVoice)

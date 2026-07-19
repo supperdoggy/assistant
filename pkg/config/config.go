@@ -8,6 +8,7 @@ type Config struct {
 	TranscriptionWebhook string   `envconfig:"TRANSCRIPTION_WEBHOOK" required:"true"`
 	HealthCheckPort      string   `envconfig:"HEALTH_CHECK_PORT" default:"8080"`
 	WhiteList            []string `envconfig:"WHITE_LIST" required:"true"`
+	BlackList            []string `envconfig:"BLACK_LIST"`
 }
 
 // New creates a new Config instance and populates it with values from environment variables.

@@ -22,21 +22,29 @@ type Handler struct {
 	calendarWebhook      string
 	transcriptionWebhook string
 	whitelist            []string
+	blacklist            []string
 }
 
-func New(logger *zap.Logger, bot *telebot.Bot, calendarWebhook, transcriptionWebhook string, whitelist []string) *Handler {
+func New(logger *zap.Logger, bot *telebot.Bot, calendarWebhook, transcriptionWebhook string, whitelist, blacklist []string) *Handler {
 	return &Handler{
 		logger:               logger,
 		bot:                  bot,
 		calendarWebhook:      calendarWebhook,
 		transcriptionWebhook: transcriptionWebhook,
 		whitelist:            whitelist,
+		blacklist:            blacklist,
 	}
 }
 
 // HandleVoice processes voice messages from Telegram
 func (h *Handler) HandleVoice(c telebot.Context) error {
-	if !slices.Contains(h.whitelist, fmt.Sprint(c.Sender().ID)) {
+	userIDStr := fmt.Sprint(c.Sender().ID)
+
+	if slices.Contains(h.blacklist, userIDStr) {
+		return fmt.Errorf("user %d is blacklisted", c.Sender().ID)
+	}
+
+	if !slices.Contains(h.whitelist, userIDStr) {
 		return fmt.Errorf("user %d is not whitelisted", c.Sender().ID)
 	}
 
@@ -132,7 +140,13 @@ func (h *Handler) HandleVoice(c telebot.Context) error {
 
 // HandleAudio processes audio messages from Telegram
 func (h *Handler) HandleAudio(c telebot.Context) error {
-	if !slices.Contains(h.whitelist, fmt.Sprint(c.Sender().ID)) {
+	userIDStr := fmt.Sprint(c.Sender().ID)
+
+	if slices.Contains(h.blacklist, userIDStr) {
+		return fmt.Errorf("user %d is blacklisted", c.Sender().ID)
+	}
+
+	if !slices.Contains(h.whitelist, userIDStr) {
 		return fmt.Errorf("user %d is not whitelisted", c.Sender().ID)
 	}
 
